@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pyFPI"
+version = "0.1.0"
+description = "Python toolkit for Fluorescent Penetrant Inspection (FPI)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.20", "opencv-python-headless>=4.8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.hatch.build.targets.wheel]
+packages = ["pyFPI"]
+
+[project.scripts]
+pyfpi = "pyFPI.cli:main"
+

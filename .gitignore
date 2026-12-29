@@ -1,0 +1,23 @@
+# Python & packaging
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local virtual environments & IDEs
+.venv/
+venv/
+.idea/
+.vscode/
+
+# Generated FPI outputs
+samples/
+reports/
+fpi_report/
