@@ -1,7 +1,19 @@
 import numpy as np
 import pytest
 
-from pyFPI import ImageFileSource, analyze_fpi_frame, generate_fpi_plate
+from pyFPI import ImageFileSource, analyze_fpi_frame, check_ambient_darkness, generate_fpi_plate
+
+
+def test_check_ambient_darkness_flags_bright_scene():
+    dark_uv = np.full((50, 50, 3), (45, 10, 18), dtype=np.uint8)
+    is_dark, _, warn = check_ambient_darkness(dark_uv)
+    assert is_dark is True
+    assert warn is None
+
+    bright_daylight = np.full((50, 50, 3), (200, 200, 200), dtype=np.uint8)
+    is_dark2, _, warn2 = check_ambient_darkness(bright_daylight)
+    assert is_dark2 is False
+    assert warn2 is not None and "bright visible light" in warn2
 
 
 def test_analyze_synthetic_plate_detects_linear_and_rounded(tmp_path):

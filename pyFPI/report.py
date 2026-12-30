@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,6 +35,7 @@ class InspectionReport:
     disposition: str
     evaluation: EvaluationSummary
     indications: list[Indication]
+    warnings: list[str] = field(default_factory=list)
     verification_note: str = _VERIFICATION_NOTE
 
 
@@ -44,6 +45,7 @@ def build_report(
     inspector: str = "UNSPECIFIED",
     pixels_per_mm: float = 10.0,
     criteria: AcceptanceCriteria | None = None,
+    warnings: list[str] | None = None,
 ) -> InspectionReport:
     """Construct an :class:`InspectionReport` with acceptance criteria evaluation."""
     linear_count = sum(1 for ind in indications if ind.kind == "LINEAR")
@@ -64,6 +66,7 @@ def build_report(
         disposition=evaluation.disposition,
         evaluation=evaluation,
         indications=list(indications),
+        warnings=list(warnings) if warnings else [],
     )
 
 

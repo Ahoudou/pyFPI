@@ -9,7 +9,7 @@ from .calibration import calibrate_from_marker, calibrate_from_points
 from .capture import ImageFileSource
 from .report import build_report, save_report_bundle
 from .synthetic import generate_fpi_plate
-from .vision import analyze_fpi_frame
+from .vision import analyze_fpi_frame, check_ambient_darkness
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -32,6 +32,22 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p_insp.add_argument(
         "--out-dir", default="fpi_report", help="Output directory for annotated PNG, CSV, and JSON."
+    )
+    p_insp.add_argument(
+        "--hsv-lower",
+        nargs=3,
+        type=int,
+        default=[25, 25, 85],
+        metavar=("H", "S", "V"),
+        help="Lower HSV bound for fluorescent dye segmentation (default: 25 30 110).",
+    )
+    p_insp.add_argument(
+        "--hsv-upper",
+        nargs=3,
+        type=int,
+        default=[105, 255, 255],
+        metavar=("H", "S", "V"),
+        help="Upper HSV bound for fluorescent dye segmentation (default: 105 255 255).",
     )
 
     # pyfpi synthetic <out_path>
@@ -66,16 +82,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "inspect":
         with ImageFileSource(args.image) as src:
             frame = src.read()
+        _, _, ambient_warning = check_ambient_darkness(frame)
+        warnings = [ambient_warning] if ambient_warning else []
+        if ambient_warning:
+            print(f"WARNING: {ambient_warning}")
+
         annotated, indications = analyze_fpi_frame(
             frame,
             pixels_per_mm=args.pixels_per_mm,
             min_length_mm=args.min_length_mm,
+            hsv_lower=tuple(args.hsv_lower),
+            hsv_upper=tuple(args.hsv_upper),
         )
         report = build_report(
             indications,
             part_id=args.part_id,
             inspector=args.inspector,
             pixels_per_mm=args.pixels_per_mm,
+            warnings=warnings,
         )
         paths = save_report_bundle(report, annotated, args.out_dir)
         print(
