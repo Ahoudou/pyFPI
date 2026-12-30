@@ -1,5 +1,7 @@
 # pyFPI
 
+![Tests](https://github.com)
+
 **Python toolkit for Fluorescent Penetrant Inspection (FPI) capture, millimeter indication sizing, and ISO 3452 / ASTM E1417 audit reporting.**
 
 `pyFPI` provides a modular computer-vision assistant for Non-Destructive Testing (NDT) workflows under 365 nm UV-A illumination—bridging industrial camera acquisition (`pyGigEVision` / `OpenCV`) with deterministic geometry classification and traceable inspection reports.
@@ -11,6 +13,7 @@
 ## Features
 
 - **Unified Acquisition (`pyFPI.capture`)**: Stream frames identically from GigE Vision booth cameras (`pyGigEVision`, including 16-bit monochrome normalization), local USB cameras (`OpenCV`), or offline image folders.
+- **Spatial Pixel-to-mm Calibration (`pyFPI.calibration`)**: Computes `pixels_per_mm` from two ruler endpoints or automatically from a reference calibration marker.
 - **UV-A Fluorescence Segmentation & Sizing (`pyFPI.vision`)**: Isolates yellow-green fluorescent bleed-out in HSV color space, fits rotated minimum-area bounding boxes (`cv2.minAreaRect`), and classifies indications in millimeters (`LINEAR` when `length > 3 × width`, otherwise `ROUNDED`).
 - **Acceptance Criteria & Cluster Rules (`pyFPI.metrics`)**: Evaluates indications against configurable millimeter thresholds (`relevant_min_mm`, `max_linear_mm`, `max_rounded_mm`, and closely spaced `aligned_spacing_mm` groups).
 - **Auditable Report Bundles (`pyFPI.report` & `pyfpi` CLI)**: Exports `annotated.png`, `indications.csv`, and `report.json` with part ID, inspector metadata, UTC timestamps, and disposition summary.
@@ -21,7 +24,7 @@
 ## Installation
 
 ```bash
-git clone https://github.com
+git clone https://github.com/Ahoudou/pyFPI.git
 cd pyFPI
 pip install -e .
 ```
@@ -36,7 +39,16 @@ pip install pyGigEVision
 
 ## Quick Start
 
-### 1. Command-Line Interface (`pyfpi`)
+### 1. Spatial Calibration (`pyfpi calibrate`)
+
+Compute `pixels_per_mm` from a ruler (`--p1` and `--p2` in pixels) or from a reference calibration marker:
+
+```bash
+pyfpi calibrate --known-mm 10.0 --p1 100 200 --p2 250 200
+pyfpi calibrate --known-mm 10.0 --image marker.png
+```
+
+### 2. Command-Line Interface (`pyfpi inspect`)
 
 Generate a synthetic UV-A test plate and run an inspection audit:
 
@@ -50,7 +62,7 @@ This creates three files inside `reports/`:
 - `indications.csv` — tabular indication dimensions and coordinates
 - `report.json` — structured inspection audit log and disposition (`ACCEPT` or `REVIEW_REQUIRED`)
 
-### 2. Python API
+### 3. Python API
 
 ```python
 from pyFPI import (
@@ -88,4 +100,4 @@ python -m pytest -v
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT License — see [LICENSE](LICENSE.txt) for details.

@@ -7,6 +7,7 @@ from .metrics import AcceptanceCriteria, EvaluationSummary, center_distance_mm, 
 from .report import InspectionReport, build_report, save_report_bundle
 from .synthetic import SyntheticDefect, generate_fpi_plate
 from .vision import Indication, analyze_fpi_frame, segment_fluorescence
+from .calibration import calibrate_from_marker, calibrate_from_points
 
 __version__ = "0.1.0"
 
@@ -28,4 +29,7 @@ __all__ = [
     "generate_fpi_plate",
     "save_report_bundle",
     "segment_fluorescence",
+    "ScaleCalibration",
+    "calibrate_from_marker",
+    "calibrate_from_points",
 ]

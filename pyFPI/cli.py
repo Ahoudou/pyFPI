@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from .calibration import calibrate_from_marker, calibrate_from_points
 from .capture import ImageFileSource
 from .report import build_report, save_report_bundle
 from .synthetic import generate_fpi_plate
@@ -39,6 +40,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p_syn.add_argument("--pixels-per-mm", type=float, default=10.0, help="Scale in pixels/mm.")
     p_syn.add_argument("--seed", type=int, default=42, help="Random seed for noise.")
 
+    # pyfpi calibrate
+    p_cal = sub.add_parser("calibrate", help="Compute pixels-per-mm scale from ruler points or a marker.")
+    p_cal.add_argument("--known-mm", type=float, required=True, help="Known physical length in mm.")
+    p_cal.add_argument("--p1", nargs=2, type=float, metavar=("X1", "Y1"), help="First ruler pixel coordinate.")
+    p_cal.add_argument("--p2", nargs=2, type=float, metavar=("X2", "Y2"), help="Second ruler pixel coordinate.")
+    p_cal.add_argument("--image", help="Image containing a bright reference marker (if not using --p1/--p2).")
+
     return parser
 
 
@@ -72,10 +80,22 @@ def main(argv: list[str] | None = None) -> int:
         paths = save_report_bundle(report, annotated, args.out_dir)
         print(
             f"Part {report.part_id}: {report.total_indications} indications "
-            f"({report.linear_count} linear, {report.rounded_count} rounded)"
-	    f"-> {report.disposition}"
+            f"({report.linear_count} linear, {report.rounded_count} rounded) "
+            f"-> {report.disposition}"
         )
         print(f"Saved report bundle to {Path(args.out_dir).resolve()} ({paths['json'].name})")
+        return 0
+
+    if args.command == "calibrate":
+        if args.p1 and args.p2:
+            cal = calibrate_from_points(tuple(args.p1), tuple(args.p2), known_mm=args.known_mm)
+        elif args.image:
+            with ImageFileSource(args.image) as src:
+                frame = src.read()
+            cal = calibrate_from_marker(frame, known_marker_mm=args.known_mm)
+        else:
+            parser.error("calibrate requires either --p1 X1 Y1 --p2 X2 Y2 or --image PATH")
+        print(f"Scale: {cal.pixels_per_mm} px/mm ({cal.mm_per_pixel} mm/px) via {cal.method}")
         return 0
 
     return 1
