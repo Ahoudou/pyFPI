@@ -49,3 +49,26 @@ def test_cli_synthetic_and_inspect_end_to_end(tmp_path, capsys):
     assert data["inspector"] == "M. A. Adamou"
     assert data["total_indications"] == 2
     assert "PT Level 2 or Level 3" in data["verification_note"]
+
+def test_cli_inspect_custom_acceptance_criteria(tmp_path, capsys):
+    plate_path = tmp_path / "plate.png"
+    out_dir = tmp_path / "strict_out"
+    main(["synthetic", str(plate_path), "--pixels-per-mm", "10.0"])
+
+    # Relax limits so both the ~6.8 mm linear and ~1.8 mm rounded indications pass
+    rc = main(
+        [
+            "inspect",
+            str(plate_path),
+            "--relevant-min-mm",
+            "1.0",
+            "--max-linear-mm",
+            "10.0",
+            "--max-rounded-mm",
+            "5.0",
+            "--out-dir",
+            str(out_dir),
+        ]
+    )
+    assert rc == 0
+    assert "-> ACCEPT" in capsys.readouterr().out

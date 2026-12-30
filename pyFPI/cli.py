@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .calibration import calibrate_from_marker, calibrate_from_points
 from .capture import ImageFileSource
+from .metrics import AcceptanceCriteria
 from .report import build_report, save_report_bundle
 from .synthetic import generate_fpi_plate
 from .vision import analyze_fpi_frame, check_ambient_darkness
@@ -39,7 +40,7 @@ def _build_parser() -> argparse.ArgumentParser:
         type=int,
         default=[25, 25, 85],
         metavar=("H", "S", "V"),
-        help="Lower HSV bound for fluorescent dye segmentation (default: 25 30 110).",
+        help="Lower HSV bound for fluorescent dye segmentation (default: 25 25 85).",
     )
     p_insp.add_argument(
         "--hsv-upper",
@@ -48,6 +49,24 @@ def _build_parser() -> argparse.ArgumentParser:
         default=[105, 255, 255],
         metavar=("H", "S", "V"),
         help="Upper HSV bound for fluorescent dye segmentation (default: 105 255 255).",
+    )
+    p_insp.add_argument(
+        "--relevant-min-mm",
+        type=float,
+        default=1.5,
+        help="Minimum indication length (mm) considered relevant (default: 1.5).",
+    )
+    p_insp.add_argument(
+        "--max-linear-mm",
+        type=float,
+        default=0.0,
+        help="Maximum allowable linear indication length in mm (default: 0.0).",
+    )
+    p_insp.add_argument(
+        "--max-rounded-mm",
+        type=float,
+        default=3.0,
+        help="Maximum allowable rounded indication length in mm (default: 3.0).",
     )
 
     # pyfpi synthetic <out_path>
@@ -94,11 +113,17 @@ def main(argv: list[str] | None = None) -> int:
             hsv_lower=tuple(args.hsv_lower),
             hsv_upper=tuple(args.hsv_upper),
         )
+        criteria = AcceptanceCriteria(
+            relevant_min_mm=args.relevant_min_mm,
+            max_linear_mm=args.max_linear_mm,
+            max_rounded_mm=args.max_rounded_mm,
+        )
         report = build_report(
             indications,
             part_id=args.part_id,
             inspector=args.inspector,
             pixels_per_mm=args.pixels_per_mm,
+            criteria=criteria,
             warnings=warnings,
         )
         paths = save_report_bundle(report, annotated, args.out_dir)
